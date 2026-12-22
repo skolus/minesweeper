@@ -2,16 +2,90 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Minesweeper with adjustable board size, mine density, stats viewer, chording, and keyboard support.">
     <title>Minesweeper</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <style>
         /* Allow scrolling */
         html, body {
             overflow: auto;
             margin: 0;
             padding: 0;
+        }
+
+        /* Minimal utility styles replacing the Tailwind CDN (dev-only script) */
+        *, *::before, *::after { box-sizing: border-box; }
+        button, input, select { font-family: inherit; }
+        button { border: none; background: none; cursor: pointer; }
+        h2, h3, p { margin: 0; }
+        .modal-content h2 { margin-bottom: 8px; }
+        .modal-content ul { margin: 4px 0 0; padding-left: 20px; }
+        .font-sans { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+        .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+        .min-h-screen { min-height: 100vh; }
+        .pb-10 { padding-bottom: 2.5rem; }
+        .container { width: 100%; max-width: 1536px; margin-left: auto; margin-right: auto; }
+        .mx-auto { margin-left: auto; margin-right: auto; }
+        .mt-8 { margin-top: 2rem; }
+        .mt-6 { margin-top: 1.5rem; }
+        .mt-4 { margin-top: 1rem; }
+        .mb-4 { margin-bottom: 1rem; }
+        .mb-2 { margin-bottom: 0.5rem; }
+        .mb-1 { margin-bottom: 0.25rem; }
+        .p-6 { padding: 1.5rem; }
+        .p-4 { padding: 1rem; }
+        .p-3 { padding: 0.75rem; }
+        .p-2 { padding: 0.5rem; }
+        .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+        .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+        .px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+        .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+        .pt-3 { padding-top: 0.75rem; }
+        .rounded-xl { border-radius: 0.75rem; }
+        .rounded { border-radius: 0.25rem; }
+        .shadow-md { box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1); }
+        .flex { display: flex; }
+        .grid { display: grid; }
+        .flex-col { flex-direction: column; }
+        .items-center { align-items: center; }
+        .justify-center { justify-content: center; }
+        .justify-between { justify-content: space-between; }
+        .gap-2 { gap: 0.5rem; }
+        .gap-4 { gap: 1rem; }
+        .relative { position: relative; }
+        .text-center { text-align: center; }
+        .text-xs { font-size: 0.75rem; line-height: 1rem; }
+        .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+        .text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+        .text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+        .font-bold { font-weight: 700; }
+        .font-semibold { font-weight: 600; }
+        .uppercase { text-transform: uppercase; }
+        .tracking-wide { letter-spacing: 0.025em; }
+        .text-red-600 { color: #dc2626; }
+        .text-green-600 { color: #16a34a; }
+        .text-blue-600 { color: #2563eb; }
+        .text-gray-800 { color: #1f2937; }
+        .bg-white { background-color: #ffffff; }
+        .hover\:bg-gray-100:hover { background-color: #f3f4f6; }
+        .transition-colors { transition-property: color, background-color, border-color, fill, stroke; transition-duration: 150ms; }
+        .pressable { transition: transform 0.08s ease, color 150ms, background-color 150ms, border-color 150ms; }
+        .pressable:active { transform: scale(0.94); }
+        .border { border-width: 1px; border-style: solid; }
+        .w-full { width: 100%; }
+        .w-20 { width: 5rem; }
+        .max-w-xs { max-width: 20rem; }
+        .h-8 { height: 2rem; }
+        .h-10 { height: 2.5rem; }
+        .overflow-auto { overflow: auto; }
+        .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        @media (min-width: 768px) {
+            .md\:flex-row { flex-direction: row; }
+            .md\:w-auto { width: auto; }
         }
         
         /* Theme Variables */
@@ -78,7 +152,7 @@
 
         /* Score Animation */
         .score-popup {
-            position: absolute;
+            position: fixed;
             color: #00ff00;
             font-weight: bold;
             font-size: 16px;
@@ -104,6 +178,12 @@
                 transform: translateY(0) scale(0.8);
             }
         }
+        @keyframes bestTimePopup {
+            0% { opacity: 0; transform: translateY(8px); }
+            10% { opacity: 1; transform: translateY(0); }
+            85% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(0); }
+        }
         .ms-cell.revealed[data-mines="1"] { color: #4da6ff; }
         .ms-cell.revealed[data-mines="2"] { color: #00ff00; }
         .ms-cell.revealed[data-mines="3"] { color: #ff4d4d; }
@@ -125,7 +205,6 @@
             color: var(--text-color);
             border: 1px solid var(--input-border);
             padding: 10px 16px;
-            border-radius: 8px;
             cursor: pointer;
             font-size: 14px;
         }
@@ -381,64 +460,6 @@
         body.high-contrast .ms-cell.revealed[data-mines="8"] { color: #cccccc; }
         body.high-contrast .ms-cell.mine { background-color: #000000; color: #ff0000; }
 
-        /* Score Edit Modal */
-        .score-modal {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.7);
-            z-index: 2000;
-            justify-content: center;
-            align-items: center;
-        }
-        .score-modal.active {
-            display: flex;
-        }
-        .score-modal-content {
-            background: var(--card-bg);
-            padding: 24px;
-            border-radius: 12px;
-            border: 1px solid var(--input-border);
-            min-width: 300px;
-        }
-        .score-modal-content h3 {
-            margin-bottom: 16px;
-            color: var(--text-color);
-        }
-        .score-modal-content input {
-            width: 100%;
-            padding: 8px 12px;
-            margin-bottom: 16px;
-            border: 1px solid var(--input-border);
-            border-radius: 6px;
-            background: var(--input-bg);
-            color: var(--text-color);
-            font-size: 16px;
-        }
-        .score-modal-buttons {
-            display: flex;
-            gap: 8px;
-            justify-content: flex-end;
-        }
-        .score-modal-buttons button {
-            padding: 8px 16px;
-            border-radius: 6px;
-            cursor: pointer;
-            border: none;
-            font-size: 14px;
-        }
-        .score-modal-buttons .cancel {
-            background: var(--input-bg);
-            color: var(--text-color);
-        }
-        .score-modal-buttons .save {
-            background: var(--button-bg);
-            color: white;
-        }
-
         #helpBtn {
           position: absolute;
           top: 10px;
@@ -449,8 +470,10 @@
           border: none;
           cursor: pointer;
           font-weight: bold;
+          background: var(--button-bg);
+          color: var(--text-color);
         }
-        
+
         .modal {
           display: none;
           position: fixed;
@@ -459,6 +482,7 @@
           width: 100%;
           height: 100%;
           background: rgba(0,0,0,0.5);
+          z-index: 3000;
         }
         
         .modal-content {
@@ -476,15 +500,28 @@
           right: 10px;
           cursor: pointer;
         }
+
+        /* Win confetti */
+        #confetti {
+          position: fixed;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 100%;
+          pointer-events: none;
+          z-index: 500;
+        }
     </style>
 </head>
 <body class="font-sans min-h-screen pb-10" style="background-color: var(--bg-color); color: var(--text-color);">
 
-<button id="helpBtn">?</button>
+<canvas id="confetti"></canvas>
+
+<button id="helpBtn" aria-label="Help">?</button>
 
 <div id="helpModal" class="modal">
-  <div class="modal-content">
-    <span id="closeHelp">&times;</span>
+  <div class="modal-content" role="dialog" aria-label="Help">
+    <span id="closeHelp" role="button" aria-label="Close help">&times;</span>
     <h2>Features</h2>
     <ul>
       <li>Adjustable board size</li>
@@ -503,11 +540,11 @@
     <div class="settings-overlay" id="settingsOverlay">
         <div class="settings-window">
             <div class="settings-tabs">
-                <button class="settings-tab active" onclick="switchSettingsTab('general')">General</button>
-                <button class="settings-tab" onclick="switchSettingsTab('audio')">Audio</button>
-                <button class="settings-tab" onclick="switchSettingsTab('keybinds')">Keybinds</button>
-                <button class="settings-tab" onclick="switchSettingsTab('statistics')">Statistics</button>
-                <button class="settings-tab" onclick="switchSettingsTab('debug')">Debug</button>
+                <button class="settings-tab active" onclick="switchSettingsTab('general', this)">General</button>
+                <button class="settings-tab" onclick="switchSettingsTab('audio', this)">Audio</button>
+                <button class="settings-tab" onclick="switchSettingsTab('keybinds', this)">Keybinds</button>
+                <button class="settings-tab" onclick="switchSettingsTab('statistics', this)">Statistics</button>
+                <button class="settings-tab" onclick="switchSettingsTab('debug', this)">Debug</button>
             </div>
 
             <div class="settings-content active" id="settings-general">
@@ -624,8 +661,33 @@
                         <div class="stat-value" id="stat-bestStreak">0</div>
                     </div>
                     <div class="stat-item">
-                        <div class="stat-label">Average Time</div>
+                        <div class="stat-label">Average Time (Wins)</div>
+                        <div class="stat-value" id="stat-avgWinTime">0s</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Average Time (Overall)</div>
                         <div class="stat-value" id="stat-avgTime">0s</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Best Time</div>
+                        <div class="stat-value" id="stat-bestTime">--</div>
+                    </div>
+                </div>
+                <div class="keybind-section">
+                    <h4>Best Times</h4>
+                    <div class="grid grid-cols-3 gap-2 text-center text-xs">
+                        <div>
+                            <span style="opacity: 0.7;">Easy</span>
+                            <p id="best-easy" class="font-mono">--</p>
+                        </div>
+                        <div>
+                            <span style="opacity: 0.7;">Medium</span>
+                            <p id="best-medium" class="font-mono">--</p>
+                        </div>
+                        <div>
+                            <span style="opacity: 0.7;">Hard</span>
+                            <p id="best-hard" class="font-mono">--</p>
+                        </div>
                     </div>
                 </div>
                 <div class="settings-item" style="margin-top: 20px;">
@@ -645,25 +707,14 @@
         </div>
     </div>
 
-    <div class="score-modal" id="scoreModal">
-        <div class="score-modal-content">
-            <h3>Edit Score</h3>
-            <input type="number" id="scoreInput" value="0">
-            <div class="score-modal-buttons">
-                <button class="cancel" onclick="closeScoreModal()">Cancel</button>
-                <button class="save" onclick="saveScore()">Save</button>
-            </div>
-        </div>
-    </div>
-
     <script>
 let msTotalScore = parseInt(localStorage.getItem('msTotalScore')) || 0;
-let msVolume = parseFloat(localStorage.getItem('msVolume')) || 0.5;
+const storedVolume = parseFloat(localStorage.getItem('msVolume'));
+let msVolume = isNaN(storedVolume) ? 0.5 : storedVolume;
 let msHighContrast = localStorage.getItem('msHighContrast') === 'true';
 let msHideTimer = localStorage.getItem('msHideTimer') === 'true';
 let msQuestionMarks = localStorage.getItem('msQuestionMarks') === 'true';
 let msChording = localStorage.getItem('msChording') !== 'false'; // Default on
-let msNoAnimations = localStorage.getItem('msNoAnimations') !== 'false'; // Default on
 let msAutoPause = localStorage.getItem('msAutoPause') !== 'false'; // Default on
 
 // Sound settings
@@ -673,20 +724,30 @@ let msSoundFlag = localStorage.getItem('msSoundFlag') !== 'false';
 let msSoundExplode = localStorage.getItem('msSoundExplode') !== 'false';
 let msSoundWin = localStorage.getItem('msSoundWin') !== 'false';
 
+function loadStoredJSON(key, fallback) {
+    try {
+        const parsed = JSON.parse(localStorage.getItem(key));
+        if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed;
+    } catch {}
+    return fallback;
+}
+
 // Statistics
-let msStats = JSON.parse(localStorage.getItem('msStats')) || {
+let msStats = loadStoredJSON('msStats', {
     gamesPlayed: 0,
     gamesWon: 0,
     totalTime: 0,
+    totalWinTime: 0,
     bestTime: null,
     currentStreak: 0,
     bestStreak: 0
-};
+});
+if (typeof msStats.totalWinTime !== 'number') msStats.totalWinTime = 0;
 
 // Debug settings
 let msViewMines = localStorage.getItem('msViewMines') === 'true';
 let msSelectedCell = null;
-let msKeybinds = JSON.parse(localStorage.getItem('msKeybinds')) || {
+let msKeybinds = loadStoredJSON('msKeybinds', {
     up: 'ArrowUp',
     down: 'ArrowDown',
     left: 'ArrowLeft',
@@ -695,7 +756,7 @@ let msKeybinds = JSON.parse(localStorage.getItem('msKeybinds')) || {
     flag: '3',
     deselect: 'Escape',
     reset: ' '
-};
+});
 
 // Migrate old array keybinds to single strings
 let migrated = false;
@@ -708,8 +769,10 @@ Object.keys(msKeybinds).forEach(key => {
 if (migrated) {
     localStorage.setItem('msKeybinds', JSON.stringify(msKeybinds));
 }
+function keybindDisplayText(key) {
+    return key === ' ' ? 'Space' : key;
+}
 let msRecordingKeybind = null;
-let msModifierPressed = false;
 let msHoveredCell = null;
 let msBoard = [];
 let msRows = 8, msCols = 8, msMinesCount = 10;
@@ -725,8 +788,6 @@ let msViewMinesUsed = false; // Track if View Mines was ever enabled during this
 let msIsPaused = false;
 let msElapsedBeforePause = 0; // Time elapsed before pause
 let msWasAutoPaused = false; // Track if game was auto-paused
-let msReplayData = []; // Store all moves for replay
-let msIsReplaying = false; // Track if currently replaying
 document.addEventListener('DOMContentLoaded', () => {
     updateBestTimesDisplay();
     // Load settings FIRST
@@ -763,9 +824,7 @@ document.addEventListener('DOMContentLoaded', () => {
     Object.keys(msKeybinds).forEach(key => {
         const btn = document.getElementById(`keybind-${key}`);
         if (btn) {
-            let displayText = msKeybinds[key];
-            if (displayText === ' ') displayText = 'Space';
-            btn.innerText = displayText;
+            btn.innerText = keybindDisplayText(msKeybinds[key]);
         }
     });
     // Set initial volume for all audio elements
@@ -792,9 +851,11 @@ function startMinesweeper() {
 
     const winSnd = document.getElementById('snd-win');
     if (winSnd) {
+        winSnd.loop = false;
         winSnd.pause();
         winSnd.currentTime = 0;
     }
+    stopConfetti();
 
     msRows = settings.rows;
     msCols = settings.cols;
@@ -811,9 +872,7 @@ function startMinesweeper() {
     msIsPaused = false;
     msElapsedBeforePause = 0;
     msWasAutoPaused = false;
-    msReplayData = [];
-    msIsReplaying = false;
-    
+
     // Check if View Mines is already enabled when game starts
     msViewMinesUsed = msViewMines;
     
@@ -844,7 +903,7 @@ function startMinesweeper() {
 
 // Load best times on startup
 function updateBestTimesDisplay() {
-    const bestTimes = JSON.parse(localStorage.getItem('msBestTimes')) || { easy: null, medium: null, hard: null };
+    const bestTimes = loadStoredJSON('msBestTimes', { easy: null, medium: null, hard: null });
     document.getElementById('best-easy').innerText = bestTimes.easy ? bestTimes.easy.toFixed(2) + 's' : '--';
     document.getElementById('best-medium').innerText = bestTimes.medium ? bestTimes.medium.toFixed(2) + 's' : '--';
     document.getElementById('best-hard').innerText = bestTimes.hard ? bestTimes.hard.toFixed(2) + 's' : '--';
@@ -854,7 +913,7 @@ function saveBestTime(difficulty, time) {
     // We only track best times for standard difficulties, not 'custom'
     if (difficulty === 'custom') return;
 
-    const bestTimes = JSON.parse(localStorage.getItem('msBestTimes')) || { easy: null, medium: null, hard: null };
+    const bestTimes = loadStoredJSON('msBestTimes', { easy: null, medium: null, hard: null });
     
     // If no best time exists or the current time is faster, update it
     if (bestTimes[difficulty] === null || time < bestTimes[difficulty]) {
@@ -879,7 +938,8 @@ function getMinesweeperSettings(diff) {
 
     const safeRows = Math.min(Math.max(rows, 4), 30);
     const safeCols = Math.min(Math.max(cols, 4), 30);
-    const maxMines = Math.max(1, Math.min(safeRows * safeCols - 1, mines || Math.floor(safeRows * safeCols * 0.12)));
+    // Cap leaves room for the 3x3 first-click safe zone
+    const maxMines = Math.max(1, Math.min(safeRows * safeCols - 9, mines || Math.floor(safeRows * safeCols * 0.12)));
 
     document.getElementById('minesweeper-custom-rows').value = safeRows;
     document.getElementById('minesweeper-custom-cols').value = safeCols;
@@ -901,9 +961,27 @@ function toggleCustomMinesweeper() {
     }
 }
 
+function cellAriaLabel(r, c) {
+    const cell = msBoard[r][c];
+    if (cell.flagged) return `Row ${r + 1}, column ${c + 1}, flagged`;
+    if (cell.questioned) return `Row ${r + 1}, column ${c + 1}, question mark`;
+    if (cell.revealed) {
+        if (cell.mine) return `Row ${r + 1}, column ${c + 1}, mine`;
+        return `Row ${r + 1}, column ${c + 1}, revealed, ${cell.neighbors} adjacent mines`;
+    }
+    return `Row ${r + 1}, column ${c + 1}, hidden`;
+}
+
+function refreshCellAria(r, c) {
+    const el = document.getElementById(`ms-${r}-${c}`);
+    if (el) el.setAttribute('aria-label', cellAriaLabel(r, c));
+}
+
 function initMSBoard() {
     const boardEl = document.getElementById('minesweeper-board');
     boardEl.innerHTML = '';
+    boardEl.setAttribute('role', 'grid');
+    boardEl.setAttribute('aria-label', 'Minesweeper board');
     boardEl.style.gridTemplateColumns = `repeat(${msCols}, 48px)`;
     boardEl.style.width = 'min-content';
     msBoard = [];
@@ -918,6 +996,7 @@ function initMSBoard() {
             cellEl.className = 'ms-cell';
             cellEl.id = `ms-${r}-${c}`;
             cellEl.dataset.mines = '0';
+            cellEl.setAttribute('role', 'gridcell');
 
             cellEl.onmousedown = (e) => {
                 if (e.button === 0) {
@@ -940,6 +1019,7 @@ function initMSBoard() {
 
             boardEl.appendChild(cellEl);
             msBoard[r][c] = { mine: false, revealed: false, flagged: false, questioned: false, neighbors: 0 };
+            refreshCellAria(r, c);
         }
     }
 }
@@ -988,21 +1068,15 @@ function handleMSClick(r, c) {
     if (msChording && msBoard[r][c].revealed && msBoard[r][c].neighbors > 0) {
         const neighbors = getNeighbors(r, c);
         const flaggedCount = neighbors.filter(n => msBoard[n.r][n.c].flagged).length;
-        
-        console.log(`Chording check: cell (${r},${c}) has ${msBoard[r][c].neighbors} neighbors, ${flaggedCount} flags`);
-        
+
         if (flaggedCount === msBoard[r][c].neighbors) {
-            console.log(`Chording activated! Revealing ${neighbors.length} neighbors`);
             // Reveal all unflagged neighbors
             neighbors.forEach(n => {
                 if (!msBoard[n.r][n.c].flagged && !msBoard[n.r][n.c].revealed) {
-                    console.log(`Revealing neighbor (${n.r},${n.c})`);
                     handleMSClick(n.r, n.c);
                 }
             });
             return; // Don't proceed to normal reveal
-        } else {
-            console.log(`Chording not activated: ${flaggedCount} flags != ${msBoard[r][c].neighbors} neighbors`);
         }
     }
 
@@ -1027,7 +1101,6 @@ function getNeighbors(r, c) {
 function placeMines(safeR, safeC) {
     let attempts = 0;
     let solvable = false;
-    const genStartTime = performance.now();
 
     while (!solvable && attempts < 100) {
         attempts++;
@@ -1040,17 +1113,20 @@ function placeMines(safeR, safeC) {
             }
         }
 
-        // Randomly place mines
-        let minesPlaced = 0;
-        while (minesPlaced < msMinesCount) {
-            const r = Math.floor(Math.random() * msRows);
-            const c = Math.floor(Math.random() * msCols);
-            const isSafeZone = Math.abs(r - safeR) <= 1 && Math.abs(c - safeC) <= 1;
-
-            if (!msBoard[r][c].mine && !isSafeZone) {
-                msBoard[r][c].mine = true;
-                minesPlaced++;
+        // Randomly place mines: shuffle all cells outside the safe zone and
+        // take the first N, so placement always terminates
+        const candidates = [];
+        for (let r = 0; r < msRows; r++) {
+            for (let c = 0; c < msCols; c++) {
+                if (Math.abs(r - safeR) > 1 || Math.abs(c - safeC) > 1) candidates.push({ r, c });
             }
+        }
+        for (let i = candidates.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+        }
+        for (let i = 0; i < Math.min(msMinesCount, candidates.length); i++) {
+            msBoard[candidates[i].r][candidates[i].c].mine = true;
         }
 
         // Calculate neighbor counts
@@ -1070,15 +1146,8 @@ function placeMines(safeR, safeC) {
 
         // Run the logic solver
         solvable = checkSolvability(safeR, safeC);
-        
-        if (!solvable) {
-            console.log(`Attempt ${attempts}: Board discarded (Required a guess).`);
-        }
     }
 
-    const genDuration = (performance.now() - genStartTime).toFixed(2);
-    console.log(`%c✅ Solvable board found in ${attempts} attempts! (${genDuration}ms)`, "color: green; font-weight: bold;");
-    
     // Apply mine visibility after generating new board
     updateMineVisibility();
 }
@@ -1151,6 +1220,7 @@ function revealCell(r, c) {
     el.classList.add('revealed');
     el.classList.remove('flagged');
     el.dataset.mines = cell.neighbors;
+    refreshCellAria(r, c);
 
     if (cell.mine) {
         playMSAudio('snd-explode'); 
@@ -1216,10 +1286,11 @@ function handleMSRightClick(r, c) {
     }
 
     document.getElementById('minesweeper-flags').innerText = msFlagsCount;
+    refreshCellAria(r, c);
 }
 
 function startMSTimer() {
-   // msStartTime = Date.now();
+    clearInterval(msTimerInterval);
     msTimerInterval = setInterval(() => {
         const totalElapsed = (msElapsedBeforePause + (Date.now() - msStartTime)) / 1000;
         document.getElementById('minesweeper-timer').innerText = Math.floor(totalElapsed);
@@ -1249,6 +1320,7 @@ function gameOver(won) {
         // Don't count wins if View Mines was ever enabled during this game
         if (!msViewMinesUsed) {
             msStats.gamesWon++;
+            msStats.totalWinTime += msFinalTime;
             msStats.currentStreak++;
             if (msStats.currentStreak > msStats.bestStreak) {
                 msStats.bestStreak = msStats.currentStreak;
@@ -1271,11 +1343,12 @@ function gameOver(won) {
     let gamePoints = 0;
     let correctFlags = 0;
     let wrongFlags = 0;
-    let speedScore = 0;
-    let pointBreakdown = "";
 
     if (won) {
+        const winSound = document.getElementById('snd-win');
+        if (winSound) winSound.loop = true; // Loop until a new game starts
         playMSAudio('snd-win');
+        if (!msViewMinesUsed) startConfetti();
     }
 
     // count flags
@@ -1307,8 +1380,7 @@ function gameOver(won) {
         gamePoints += 100;
 
         const parTime = msMinesCount * 2;
-        speedScore = Math.max(0, Math.floor(parTime - msFinalTime));
-        gamePoints += speedScore;
+        gamePoints += Math.max(0, Math.floor(parTime - msFinalTime));
     } else {
         gamePoints = Math.max(0, gamePoints);
     }
@@ -1317,7 +1389,7 @@ function gameOver(won) {
     if (won && !msViewMinesUsed) {
         const isNewRecord = saveBestTime(diff, msFinalTime);
         if (isNewRecord) {
-            pointBreakdown += "\nNEW PERSONAL BEST!";
+            showBestTimePopup(diff, msFinalTime);
         }
     }
 
@@ -1354,10 +1426,10 @@ function gameOver(won) {
 
     // Create game over message with replay button
     const message = won
-        ? (msViewMinesUsed ? `TIME NOT SAVED - VIEW MINES ENABLED` : `YOU WIN! Time: ${msFinalTime.toFixed(2)}s`)
+        ? (msViewMinesUsed ? `TIME NOT SAVED - VIEW MINES ENABLED` : ``)
         : `GAME OVER! (+${gamePoints}) Time: ${msFinalTime.toFixed(2)}s`;
-    
-    status.innerHTML = `<div>${message}</div>`;
+
+    status.innerHTML = message ? `<div>${message}</div>` : ``;
 
     status.className = won
         ? "text-green-600 font-bold text-center mt-4"
@@ -1369,6 +1441,11 @@ function gameOver(won) {
             const cell = msBoard[r][c];
             const el = document.getElementById(`ms-${r}-${c}`);
             if (!el) continue;
+            if (cell.mine) {
+                el.setAttribute('aria-label', `Row ${r + 1}, column ${c + 1}, mine`);
+            } else {
+                refreshCellAria(r, c);
+            }
 
             if (cell.mine && cell.flagged) {
                 el.classList.add('revealed');
@@ -1435,20 +1512,24 @@ function changeVolume(value) {
 
 window.addEventListener('keydown', (e) => {
     
-    // Don't intercept when typing in input fields
-    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
+    // Don't intercept when typing in input fields or using a select
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) {
         return;
     }
     
     // Handle keybind recording
     if (msRecordingKeybind) {
         e.preventDefault();
-        msKeybinds[msRecordingKeybind] = e.key;
-        localStorage.setItem('msKeybinds', JSON.stringify(msKeybinds));
-        let displayText = e.key;
-        if (displayText === ' ') displayText = 'Space';
-        document.getElementById(`keybind-${msRecordingKeybind}`).innerText = displayText;
-        document.getElementById(`keybind-${msRecordingKeybind}`).classList.remove('recording');
+        const btn = document.getElementById(`keybind-${msRecordingKeybind}`);
+        if (e.key === 'Escape') {
+            // Cancel recording, keep the old bind
+            btn.innerText = keybindDisplayText(msKeybinds[msRecordingKeybind]);
+        } else {
+            msKeybinds[msRecordingKeybind] = e.key;
+            localStorage.setItem('msKeybinds', JSON.stringify(msKeybinds));
+            btn.innerText = keybindDisplayText(e.key);
+        }
+        btn.classList.remove('recording');
         msRecordingKeybind = null;
         return;
     }
@@ -1571,12 +1652,12 @@ document.addEventListener('click', (e) => {
 });
 
 
-function switchSettingsTab(tabName) {
+function switchSettingsTab(tabName, btn) {
     // Update tab buttons
     document.querySelectorAll('.settings-tab').forEach(tab => {
         tab.classList.remove('active');
     });
-    event.target.classList.add('active');
+    btn.classList.add('active');
     
     // Update content
     document.querySelectorAll('.settings-content').forEach(content => {
@@ -1634,7 +1715,9 @@ function updateStatisticsDisplay() {
     document.getElementById('stat-winRate').textContent = msStats.gamesPlayed > 0 ? Math.round((msStats.gamesWon / msStats.gamesPlayed) * 100) + '%' : '0%';
     document.getElementById('stat-currentStreak').textContent = msStats.currentStreak;
     document.getElementById('stat-bestStreak').textContent = msStats.bestStreak;
-    document.getElementById('stat-avgTime').textContent = msStats.gamesPlayed > 0 ? Math.round(msStats.totalTime / msStats.gamesPlayed) + 's' : '0s';
+    document.getElementById('stat-avgWinTime').textContent = msStats.gamesWon > 0 ? (msStats.totalWinTime / msStats.gamesWon).toFixed(1) + 's' : '0s';
+    document.getElementById('stat-avgTime').textContent = msStats.gamesPlayed > 0 ? (msStats.totalTime / msStats.gamesPlayed).toFixed(1) + 's' : '0s';
+    document.getElementById('stat-bestTime').textContent = msStats.bestTime !== null ? msStats.bestTime.toFixed(2) + 's' : '--';
 }
 
 function resetStatistics() {
@@ -1643,6 +1726,7 @@ function resetStatistics() {
             gamesPlayed: 0,
             gamesWon: 0,
             totalTime: 0,
+            totalWinTime: 0,
             bestTime: null,
             currentStreak: 0,
             bestStreak: 0
@@ -1729,13 +1813,13 @@ function recordKeybind(action) {
     document.getElementById(`keybind-${action}`).innerText = 'Press key...';
 }
 
-function openScoreModal() {
-    document.getElementById('scoreInput').value = msTotalScore;
-    document.getElementById('scoreModal').classList.add('active');
-}
-
-function closeScoreModal() {
-    document.getElementById('scoreModal').classList.remove('active');
+function showBestTimePopup(difficulty, time) {
+    const label = difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
+    const popup = document.createElement('div');
+    popup.textContent = `New best time on ${label}: ${time.toFixed(2)}s`;
+    popup.style.cssText = 'position:fixed;bottom:20px;right:20px;z-index:5000;background:var(--card-bg);border:1px solid var(--input-border);color:#ffffff;font-weight:600;font-size:14px;padding:12px 16px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,0.4);animation:bestTimePopup 3s ease-out forwards;pointer-events:none;';
+    document.body.appendChild(popup);
+    setTimeout(() => popup.remove(), 3000);
 }
 
 function showScoreAnimation(points, callback) {
@@ -1787,14 +1871,6 @@ function animateScoreUpdate(startScore, endScore) {
     }, 50); // Start at 50ms, will appear to speed up due to easing
 }
 
-function saveScore() {
-    const newScore = parseInt(document.getElementById('scoreInput').value) || 0;
-    msTotalScore = newScore;
-    localStorage.setItem('msTotalScore', msTotalScore);
-    document.getElementById('minesweeper-total-score').innerText = msTotalScore;
-    closeScoreModal();
-}
-
 function togglePause() {
     if (msGameOver || msFirstClick) return; // Can't pause before game starts
     
@@ -1824,6 +1900,7 @@ function togglePause() {
         }
     } else {
         // Resume the game with animation
+        msWasAutoPaused = false; // Manual resume cancels a pending auto-resume
         pauseIcon.style.display = 'none';
         playIcon.style.display = 'flex';
         playIcon.parentElement.style.transform = 'scale(1.2)';
@@ -1879,16 +1956,77 @@ document.addEventListener('visibilitychange', () => {
     }
 });
 
-// ... (rest of the code remains the same)
+// ── Win confetti ──
+const confettiCanvas = document.getElementById('confetti');
+const cCtx = confettiCanvas.getContext('2d');
+let confettiParticles = [];
+let confettiAnimId = null;
+let confettiSpawning = false;
+const CONFETTI_COLORS = ['#4da6ff', '#00ff00', '#ff4d4d', '#ffff00', '#b39ddb', '#ff9900', '#00ffff', '#ffffff'];
 
+function resizeConfetti() {
+    confettiCanvas.width = window.innerWidth;
+    confettiCanvas.height = window.innerHeight;
+}
+
+function spawnConfetti() {
+    confettiParticles.push({
+        x: Math.random() * confettiCanvas.width,
+        y: -12,
+        w: Math.random() * 7 + 4,
+        h: Math.random() * 5 + 4,
+        vx: Math.random() * 1.6 - 0.8,
+        vy: Math.random() * 2 + 2,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 0.25,
+        color: CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
+    });
+}
+
+function animateConfetti() {
+    cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    if (confettiSpawning && Math.random() < 0.4) {
+        spawnConfetti();
+    }
+    for (let i = confettiParticles.length - 1; i >= 0; i--) {
+        const p = confettiParticles[i];
+        p.x += p.vx + Math.sin(p.y * 0.02) * 0.6;
+        p.y += p.vy;
+        p.rot += p.vr;
+        cCtx.save();
+        cCtx.translate(p.x, p.y);
+        cCtx.rotate(p.rot);
+        cCtx.fillStyle = p.color;
+        cCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        cCtx.restore();
+        if (p.y > confettiCanvas.height + 20) confettiParticles.splice(i, 1);
+    }
+    if (confettiSpawning || confettiParticles.length > 0) {
+        confettiAnimId = requestAnimationFrame(animateConfetti);
+    } else {
+        confettiAnimId = null;
+    }
+}
+
+function startConfetti() {
+    resizeConfetti();
+    confettiSpawning = true;
+    if (!confettiAnimId) confettiAnimId = requestAnimationFrame(animateConfetti);
+}
+
+function stopConfetti() {
+    confettiSpawning = false; // loop drains the remaining pieces, then stops
+}
+
+window.addEventListener('resize', resizeConfetti);
 
 function updateMineSuggestion() {
-    const rows = parseInt(document.getElementById('minesweeper-custom-rows').value) || 10;
-    const cols = parseInt(document.getElementById('minesweeper-custom-cols').value) || 10;
+    const rows = Math.min(Math.max(parseInt(document.getElementById('minesweeper-custom-rows').value) || 10, 4), 30);
+    const cols = Math.min(Math.max(parseInt(document.getElementById('minesweeper-custom-cols').value) || 10, 4), 30);
     const currentMines = parseInt(document.getElementById('minesweeper-custom-mines').value) || 1;
     
     const totalCells = rows * cols;
-    const maxMines = Math.floor(totalCells * 0.8); // Cap at 80% for playability
+    const maxMines = Math.max(1, totalCells - 9); // Match the in-game cap (3x3 safe zone)
     
     // Calculate suggestion based on standard difficulties
     let suggestedMines;
@@ -1975,13 +2113,13 @@ function updateMineSuggestion() {
                 </div>
             </div>
                         <div class="flex flex-col md:flex-row justify-center items-center gap-4 mb-4">
-                <select id="minesweeper-difficulty" onchange="toggleCustomMinesweeper()" class="border p-2 rounded w-full md:w-auto" style="background-color: var(--input-bg); color: var(--text-color); border-color: var(--input-border);">
-                    <option value="easy">8x8 (10 mines)</option>
-                    <option value="medium">12x12 (20 mines)</option>
-                    <option value="hard">16x16 (40 mines)</option>
+                <select id="minesweeper-difficulty" onchange="toggleCustomMinesweeper()" class="border p-2 rounded w-full md:w-auto h-10" style="background-color: var(--input-bg); color: var(--text-color); border-color: var(--input-border);">
+                    <option value="easy">Easy (8x8, 10 mines)</option>
+                    <option value="medium">Medium (12x12, 20 mines)</option>
+                    <option value="hard">Hard (16x16, 40 mines)</option>
                     <option value="custom">Custom</option>
                 </select>
-                <button onclick="startMinesweeper()" class="px-6 py-2 rounded font-semibold transition-colors" style="background-color: var(--button-bg); color: white;">New Game</button>
+                <button onclick="startMinesweeper()" class="px-6 py-2 rounded font-semibold pressable h-10" style="background-color: var(--button-bg); color: white;">New Game</button>
             </div>
             <div id="minesweeper-custom-panel" class="flex flex-col md:flex-row justify-center items-center gap-4 mb-2" style="display:none;">
                 <div class="flex flex-col">
@@ -2014,23 +2152,6 @@ function updateMineSuggestion() {
                 </div>
             </div>
             <div id="minesweeper-status" class="text-center mt-4 font-bold text-lg h-8"></div>
-            <div class="mt-6 pt-3 text-center" style="border-top: 1px solid var(--input-border); opacity: 0.6;">
-                <p class="text-xs uppercase tracking-wide mb-1" style="opacity: 0.7;">Best Times</p>
-                <div class="grid grid-cols-3 gap-2 text-center text-xs">
-                    <div>
-                        <span style="opacity: 0.7;">Easy</span>
-                        <p id="best-easy" class="font-mono">--</p>
-                    </div>
-                    <div>
-                        <span style="opacity: 0.7;">Medium</span>
-                        <p id="best-medium" class="font-mono">--</p>
-                    </div>
-                    <div>
-                        <span style="opacity: 0.7;">Hard</span>
-                        <p id="best-hard" class="font-mono">--</p>
-                    </div>
-                </div>
-            </div>
         </section>
     </main>
 
