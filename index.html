@@ -99,6 +99,7 @@
             --cell-border: #1f1f1f;    /* Distinct gridlines to separate your black cells */
             --button-bg: #222222;      /* Sleek dark theme buttons */
             --button-hover: #333333;   /* Button hover state */
+            --button-text: #ffffff;    /* Text on --button-bg surfaces */
             --card-bg: #0a0a0a;        /* Settings window background */
             --input-bg: #141414;       /* Interactive inputs background */
             --input-border: #262626;   /* Borders for text fields / checkboxes */
@@ -378,7 +379,7 @@
         }
         .keybind-button.recording {
             background: var(--button-bg);
-            color: white;
+            color: var(--button-text);
         }
         .stats-grid {
             display: grid;
@@ -442,10 +443,11 @@
             --board-bg: #000000;
             --cell-bg: #000000;
             --cell-hover: #333333;
-            --cell-revealed: #000000;
+            --cell-revealed: #4d4d4d;
             --cell-border: #ffffff;
             --button-bg: #ffffff;
             --button-hover: #cccccc;
+            --button-text: #000000;
             --card-bg: #000000;
             --input-bg: #000000;
             --input-border: #ffffff;
@@ -701,7 +703,7 @@
                     <input type="checkbox" id="viewMines" onchange="toggleViewMines()">
                 </div>
                 <div class="settings-item">
-                    <button onclick="showScoreAnimation(30, () => animateScoreUpdate(msTotalScore, msTotalScore + 30))" style="background: var(--button-bg); color: white; padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer;">Test Score</button>
+                    <button onclick="showScoreAnimation(30, () => animateScoreUpdate(msTotalScore, msTotalScore + 30))" style="background: var(--button-bg); color: var(--button-text); padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer;">Test Score</button>
                 </div>
             </div>
         </div>
@@ -2119,7 +2121,7 @@ function updateMineSuggestion() {
                     <option value="hard">Hard (16x16, 40 mines)</option>
                     <option value="custom">Custom</option>
                 </select>
-                <button onclick="startMinesweeper()" class="px-6 py-2 rounded font-semibold pressable h-10" style="background-color: var(--button-bg); color: white;">New Game</button>
+                <button onclick="startMinesweeper()" class="px-6 py-2 rounded font-semibold pressable h-10" style="background-color: var(--button-bg); color: var(--button-text);">New Game</button>
             </div>
             <div id="minesweeper-custom-panel" class="flex flex-col md:flex-row justify-center items-center gap-4 mb-2" style="display:none;">
                 <div class="flex flex-col">
@@ -2142,11 +2144,11 @@ function updateMineSuggestion() {
                 <div id="minesweeper-board" class="inline-grid"></div>
             </div>
             <div class="grid grid-cols-2 gap-4 text-center max-w-xs mx-auto" id="stats-grid">
-                <div class="p-3 rounded" style="background-color: var(--input-bg);">
+                <div class="p-3 rounded" style="background-color: var(--input-bg); border: 1px solid var(--input-border);">
                     <div class="text-xl font-bold text-red-600" id="minesweeper-flags">0</div>
                     <div class="text-xs uppercase" style="opacity: 0.7;">Flags</div>
                 </div>
-                <div class="p-3 rounded" id="timer-container" style="background-color: var(--input-bg);">
+                <div class="p-3 rounded" id="timer-container" style="background-color: var(--input-bg); border: 1px solid var(--input-border);">
                     <div class="text-xl font-bold text-blue-600" id="minesweeper-timer">0</div>
                     <div class="text-xs uppercase" style="opacity: 0.7;">Time</div>
                 </div>
