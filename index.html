@@ -2017,7 +2017,13 @@ function startConfetti() {
 }
 
 function stopConfetti() {
-    confettiSpawning = false; // loop drains the remaining pieces, then stops
+    confettiSpawning = false;
+    confettiParticles = [];
+    if (confettiAnimId !== null) {
+        cancelAnimationFrame(confettiAnimId);
+        confettiAnimId = null;
+    }
+    cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
 }
 
 window.addEventListener('resize', resizeConfetti);
